@@ -69,7 +69,7 @@ static void run(const char *title, int tgt, int sw, int os, int menubar, int vs,
         SetTimer(owner, 1, 30, NULL);
         if (menubar)
         {
-            bar = CreateMenu(); AppendMenuA(bar, MF_POPUP, (UINT_PTR)menu, "&File"); AppendMenuA(bar, MF_STRING, 30, "&Go"); SetMenu(owner, bar); ShowWindow(owner, SW_SHOWNA);
+            bar = CreateMenu(); AppendMenuA(bar, MF_POPUP, (UINT_PTR)menu, "&File"); AppendMenuA(bar, MF_STRING, 30, "&Go"); SetMenu(owner, bar); ShowWindow(owner, SW_SHOW); SetForegroundWindow(owner); SetActiveWindow(owner);
             SendMessageA(owner, WM_SYSCOMMAND, SC_KEYMENU, menubar == 1 ? 'f' : 0);
         }
         else ret = TrackPopupMenu(menu, TPM_RETURNCMD, 400, 300, 0, owner, NULL);
