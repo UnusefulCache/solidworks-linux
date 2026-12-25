@@ -85,7 +85,8 @@ static void real( UINT msg, WPARAM keys, HWND target, int x, int y )
 static void click( HWND target, int x, int y ) { real( WM_LBUTTONDOWN, MK_LBUTTON, target, x, y ); real( WM_LBUTTONUP, 0, target, x, y ); }
 static HWND target(void) { return edit ? edit : combo; }
 static void press( UINT vk ) { clean(); PostMessageA( target(), WM_KEYDOWN, vk, 1 ); PostMessageA( target(), WM_KEYUP, vk, 0xc0000001 ); pump( 0 ); }
-static void hover( int row ) { int h = SendMessageA( list, LB_GETITEMHEIGHT, 0, 0 ); real( WM_MOUSEMOVE, 0, list, 10, h * row + 5 ); }
+/* over the rows on the way: Windows ignores a move to the position it already knows */
+static void hover( int row ) { int h = SendMessageA( list, LB_GETITEMHEIGHT, 0, 0 ), r; for (r = 1; r <= row; r++) real( WM_MOUSEMOVE, 0, list, 10 + 7 * (row - r), h * r + 5 ); }
 static void open_list( int how )
 {
     RECT rc;
