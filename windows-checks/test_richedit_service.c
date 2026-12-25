@@ -6,7 +6,8 @@
  * 3. The font, the alignment, the margins, the shortcut letter, the background and the length limit come from the form,
  *    and it tells the service when one of them has changed.
  * 4. Labels and buttons only accept a new colour if the service handles WM_SYSCOLORCHANGE.
- * 5. The service says when a key did nothing, so that the form can use it, e.g. to go to the next control.
+ * 5. A selection in plain text ends with the last character.
+ * 6. The service says when a key did nothing, so that the form can use it, e.g. to go to the next control.
  *
  * Creates no visible window. Exit code 0 when everything is as on Windows. */
 #define INITGUID
@@ -267,8 +268,8 @@ static void test_properties(object *service)
     properties_changed(service, TXTBIT_SHOWACCELERATOR, TXTBIT_SHOWACCELERATOR);
     box = draw_text(service, COLOR_WINDOWTEXT, &pixels, &green);
     check(box.bottom > plain.bottom && box.right == plain.right, "the shortcut letter is underlined");
-    properties = 0;
-    properties_changed(service, TXTBIT_SHOWACCELERATOR, 0);
+    accelerator = -1; /* only the position counts, not the bit */
+    properties_changed(service, TXTBIT_SHOWACCELERATOR, TXTBIT_SHOWACCELERATOR);
     box = draw_text(service, COLOR_WINDOWTEXT, &pixels, &green);
     check(EqualRect(&box, &plain), "it isn't underlined any more");
 
@@ -288,6 +289,17 @@ static void test_properties(object *service)
     printf("     %ld characters\n", (long)limit);
     check(limit == 6, "no more characters than allowed can be typed");
     set_text(service, L"Text");
+}
+
+static void test_selection(object *service, UINT msg, WPARAM wparam, LPARAM lparam, const char *what)
+{
+    CHARRANGE range = {0};
+
+    send_message(service, EM_SETSEL, 0, 0);
+    send_message(service, msg, wparam, lparam);
+    send_message(service, EM_EXGETSEL, 0, (LPARAM)&range);
+    printf("     characters %ld to %ld\n", range.cpMin, range.cpMax);
+    check(!range.cpMin && range.cpMax == 4, what);
 }
 
 static void test_messages(object *service)
@@ -311,6 +323,14 @@ static void test_messages(object *service)
     check(send_message(service, WM_KEYDOWN, VK_RIGHT, 1) == KEY_IGNORED, "Right at the end is ignored");
     check(send_message(service, WM_KEYDOWN, VK_LEFT, 1) == S_OK, "Left at the end is used");
     check(send_message(service, WM_KEYDOWN, VK_TAB, 1) == S_FALSE, "Tab isn't handled");
+
+    test_selection(service, EM_SETSEL, 0, -1, "selecting everything doesn't include a hidden character");
+    test_selection(service, EM_SETSEL, 0, 100, "a selection ends with the text");
+    state[VK_SHIFT] = 0x80;
+    SetKeyboardState(state);
+    test_selection(service, WM_KEYDOWN, VK_DOWN, 1, "Shift+Down selects the text only");
+    state[VK_SHIFT] = 0;
+    SetKeyboardState(state);
 
     thread = CreateThread(NULL, 0, close_box, &found, 0, NULL);
     state[VK_CONTROL] = 0x80;
