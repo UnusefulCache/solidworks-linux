@@ -265,6 +265,7 @@ static void test_temporary(void)
     printf( "info: after the release the temporary file %s, the new file %s\n",
             GetFileAttributesW( name ) == INVALID_FILE_ATTRIBUTES ? "is gone" : "still exists",
             GetFileAttributesW( second ) == INVALID_FILE_ATTRIBUTES ? "is gone" : "exists" );
+    if (name[0]) DeleteFileW( name ); /* Windows keeps it */
     DeleteFileW( second );
 }
 
